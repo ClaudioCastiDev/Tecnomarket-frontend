@@ -11,6 +11,7 @@ Proyecto académico · Desarrollo Cloud Native I (Duoc UC).
 | Pedidos | [Tecnomarket-backend](https://github.com/ClaudioCastiDev/Tecnomarket-backend) |
 | Productos y stock | [Tecnomarket-productos](https://github.com/ClaudioCastiDev/Tecnomarket-productos) |
 | Mensajería y administración de RabbitMQ | [Tecnomarket-mensajeria](https://github.com/ClaudioCastiDev/Tecnomarket-mensajeria) |
+| Clúster Kafka y administración de tópicos | [Tecnomarket-kafka-admin](https://github.com/ClaudioCastiDev/Tecnomarket-kafka-admin) |
 | **Frontend** (este repositorio) | [Tecnomarket-frontend](https://github.com/ClaudioCastiDev/Tecnomarket-frontend) |
 
 ## Funcionalidades
@@ -18,11 +19,11 @@ Proyecto académico · Desarrollo Cloud Native I (Duoc UC).
 - **Inicio de sesión y registro** con Amazon Cognito.
 - **Catálogo** de productos con su stock actualizado.
 - **Compra** directamente desde el catálogo.
-- **Mis pedidos**, filtrados por el usuario autenticado.
+- **Mis pedidos**, filtrados por el usuario autenticado, con su estado (`PENDIENTE`, `CONFIRMADO` o `RECHAZADO`).
 - **Mi cuenta**, con los datos del usuario.
 - **Administración** (solo para el grupo `admin`): gestión de productos y administración de la mensajería.
 
-Tras una compra, el catálogo vuelve a consultar el stock y muestra la disminución. La interfaz tiene un enfoque comercial: no muestra información técnica al cliente.
+Tras una compra, el catálogo vuelve a consultar el stock y muestra la disminución. El estado del pedido lo actualiza el backend cuando productos informa el resultado por Kafka. La interfaz tiene un enfoque comercial: no muestra información técnica al cliente.
 
 ## Autenticación
 
@@ -58,7 +59,7 @@ La seguridad real no depende del frontend: el token se valida en API Gateway y d
 
 ```mermaid
 flowchart LR
-    FE["Frontend Angular"] -- "OIDC + PKCE" --> COG["Amazon Cognito"]
+    FE["Frontend Angular (Amplify)"] -- "OIDC + PKCE" --> COG["Amazon Cognito"]
     FE -- "JWT" --> GW["AWS API Gateway"]
     GW --> PED["Pedidos"]
     GW --> PROD["Productos"]
@@ -69,7 +70,7 @@ El frontend solo habla con el API Gateway; nunca llama directamente a los micros
 
 ## Stack
 
-Angular 22 · TypeScript · OpenID Connect (Amazon Cognito) · Vitest
+Angular 22 · TypeScript · OpenID Connect (Amazon Cognito) · Vitest · AWS Amplify Hosting
 
 ## Ejecución local
 
@@ -84,7 +85,9 @@ La aplicación queda disponible en `http://localhost:4200`.
 
 ### Configuración
 
-La aplicación necesita los parámetros de Cognito (dominio, client ID y URIs de redirección y de cierre de sesión) y la URL base del API Gateway. El API Gateway solo acepta peticiones del origen configurado en su CORS, y Cognito solo redirige a las URIs registradas para el cliente de la aplicación.
+- `src/environments/environment.ts` contiene los parámetros de Cognito (user pool, client ID y dominio) y la URL base del API Gateway.
+- Las URIs de redirección y de cierre de sesión se calculan con `window.location.origin`, así que la misma compilación funciona en `localhost:4200` y en Amplify.
+- Cognito solo redirige a las URIs registradas en el cliente de la aplicación, y el API Gateway solo acepta peticiones de los orígenes de su CORS. Ambos tienen registrados `http://localhost:4200` y la URL de Amplify.
 
 ## Pruebas
 
@@ -94,13 +97,22 @@ npm test
 
 13 pruebas con Vitest sobre el comportamiento del frontend.
 
-Resultado conjunto de los cuatro repositorios: 98 pruebas automatizadas, 0 fallos.
+Resultado conjunto de los cinco repositorios: 195 pruebas automatizadas, 0 fallos.
 
-## Estado del despliegue
+## Despliegue
 
-El frontend se ejecuta actualmente en local (`localhost:4200`); el backend sí está desplegado en AWS (EC2, RDS, Cognito y API Gateway). Publicarlo en la nube está propuesto con Amazon S3 o AWS Amplify Hosting. Para ello habría que agregar el nuevo origen al CORS del API Gateway y a las URIs de redirección de Cognito.
+El frontend está publicado en **AWS Amplify Hosting**, con HTTPS:
 
-> El proyecto corre en AWS Academy Learner Lab, entorno que detiene los recursos al finalizar cada sesión, por lo que no hay una URL pública permanente.
+**https://main.da0hgqsc88kp8.amplifyapp.com**
+
+1. Se compila con `npm run build`; el resultado queda en `dist/pedidos360-front/browser`.
+2. El contenido de esa carpeta se sube a Amplify como `.zip` (despliegue manual, sin Git).
+3. Una regla de reescritura (`200 Rewrite` hacia `/index.html`) hace que las rutas de Angular (`/pedidos`, `/admin`, etc.) funcionen al recargar la página o al volver de Cognito.
+4. La URL de Amplify está registrada en Cognito (callback y cierre de sesión) y en el CORS del API Gateway.
+
+Se usó Amplify porque Cognito exige HTTPS para cualquier URL de retorno que no sea `localhost`, y en AWS Academy Learner Lab CloudFront no está disponible.
+
+> El proyecto corre en AWS Academy Learner Lab, entorno que detiene los recursos al finalizar cada sesión, por lo que la URL solo responde mientras el laboratorio está activo.
 
 ## Autores
 

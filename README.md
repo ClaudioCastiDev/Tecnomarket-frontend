@@ -117,4 +117,3 @@ Se usó Amplify porque Cognito exige HTTPS para cualquier URL de retorno que no 
 ## Autores
 
 Claudio Castillo · [GitHub](https://github.com/ClaudioCastiDev) · [LinkedIn](https://www.linkedin.com/in/claudiocastillo-)
-Santiago Lopez

@@ -114,6 +114,6 @@ Se usó Amplify porque Cognito exige HTTPS para cualquier URL de retorno que no 
 
 > El proyecto corre en AWS Academy Learner Lab, entorno que detiene los recursos al finalizar cada sesión, por lo que la URL solo responde mientras el laboratorio está activo.
 
-## Autores
+## Autor
 
 Claudio Castillo · [GitHub](https://github.com/ClaudioCastiDev) · [LinkedIn](https://www.linkedin.com/in/claudiocastillo-)

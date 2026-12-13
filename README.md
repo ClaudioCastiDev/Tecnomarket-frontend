@@ -1,6 +1,6 @@
 # TecnoMarket · Frontend
 
-Aplicación web de **TecnoMarket**, una tienda en línea de productos tecnológicos construida con arquitectura de microservicios en AWS. Permite a un cliente iniciar sesión, revisar el catálogo, comprar y consultar sus pedidos, y a un administrador gestionar productos y la topología de mensajería.
+Aplicación web de **TecnoMarket**, una tienda en línea de productos tecnológicos construida con arquitectura de microservicios en AWS. Permite a un cliente iniciar sesión, revisar el catálogo, comprar y consultar sus pedidos, y a un administrador revisar los datos de su sesión y su token para probar la API.
 
 Proyecto académico · Desarrollo Cloud Native I (Duoc UC).
 
@@ -21,7 +21,7 @@ Proyecto académico · Desarrollo Cloud Native I (Duoc UC).
 - **Compra** directamente desde el catálogo.
 - **Mis pedidos**, filtrados por el usuario autenticado, con su estado (`PENDIENTE`, `CONFIRMADO` o `RECHAZADO`).
 - **Mi cuenta**, con los datos del usuario.
-- **Administración** (solo para el grupo `admin`): gestión de productos y administración de la mensajería.
+- **Administración** (solo para el grupo `admin`): datos de la sesión y token para probar la API. Las colas, exchanges y tópicos se administran con los microservicios de mensajería y kafka-admin (por ejemplo, desde Postman), no desde esta interfaz.
 
 Tras una compra, el catálogo vuelve a consultar el stock y muestra la disminución. El estado del pedido lo actualiza el backend cuando productos informa el resultado por Kafka. La interfaz tiene un enfoque comercial: no muestra información técnica al cliente.
 
@@ -53,7 +53,7 @@ Piezas en el cliente:
 - **Interceptor HTTP:** adjunta el access token en cada llamada al API Gateway.
 - **Roles y scopes:** se leen desde los claims del token (el grupo llega en `cognito:groups`) para mostrar u ocultar la sección de administración.
 
-La seguridad real no depende del frontend: el token se valida en API Gateway y de nuevo en cada microservicio. Un cliente que intenta una operación de administrador recibe **403**.
+La seguridad real no depende del frontend: el token se valida en API Gateway y de nuevo en cada microservicio. Una petición sin token o con un token alterado recibe **401**, y un cliente que intenta una operación de administrador recibe **403**.
 
 ## Arquitectura
 
@@ -63,7 +63,6 @@ flowchart LR
     FE -- "JWT" --> GW["AWS API Gateway"]
     GW --> PED["Pedidos"]
     GW --> PROD["Productos"]
-    GW --> MSG["Mensajería (admin)"]
 ```
 
 El frontend solo habla con el API Gateway; nunca llama directamente a los microservicios.
@@ -78,7 +77,7 @@ Requisitos: Node.js y npm. Para iniciar sesión se necesita el user pool de Cogn
 
 ```bash
 npm install
-ng serve
+npm start
 ```
 
 La aplicación queda disponible en `http://localhost:4200`.
@@ -95,9 +94,7 @@ La aplicación queda disponible en `http://localhost:4200`.
 npm test
 ```
 
-13 pruebas con Vitest sobre el comportamiento del frontend.
-
-Resultado conjunto de los cinco repositorios: 195 pruebas automatizadas, 0 fallos.
+20 pruebas con Vitest sobre el comportamiento del frontend.
 
 ## Despliegue
 
@@ -112,7 +109,7 @@ El frontend está publicado en **AWS Amplify Hosting**, con HTTPS:
 
 Se usó Amplify porque Cognito exige HTTPS para cualquier URL de retorno que no sea `localhost`, y en AWS Academy Learner Lab CloudFront no está disponible.
 
-> El proyecto corre en AWS Academy Learner Lab, entorno que detiene los recursos al finalizar cada sesión, por lo que la URL solo responde mientras el laboratorio está activo.
+> El proyecto corre en AWS Academy Learner Lab, que detiene los recursos al finalizar cada sesión. Mientras el laboratorio está apagado, la aplicación no funciona completa, porque el backend (EC2 y RDS) no responde.
 
 ## Autor
 
